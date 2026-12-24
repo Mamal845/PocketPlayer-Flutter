@@ -33,7 +33,7 @@ class AudioLibrary extends ChangeNotifier {
     });
     _player.currentIndexStream.listen((value) { if (value != null) { index = value; notifyListeners(); } });
     _player.sequenceStateStream.listen((state) {
-      for (final source in state.sequence) {
+      for (final source in state?.sequence ?? const []) {
         final tag = source.tag;
         if (tag is String && source.duration != null) _durations[tag] = source.duration!;
       }
@@ -276,26 +276,234 @@ class _NowPlayingScreenState extends State<NowPlayingScreen> {
     }
     final remaining = audio.duration - audio.position;
     final maxMs = audio.duration.inMilliseconds > 0 ? audio.duration.inMilliseconds : 1;
-    return Scaffold(backgroundColor: Colors.transparent, body: GestureDetector(onVerticalDragUpdate: (details) => setState(() => _drag = (_drag + details.delta.dy).clamp(0, 250).toDouble()), onVerticalDragEnd: (details) { if (_drag > 75 || (details.primaryVelocity ?? 0) > 500) Navigator.pop(context); else setState(() => _drag = 0); }, child: AnimatedContainer(duration: const Duration(milliseconds: 500), curve: Curves.easeInOut, decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [track.accent.withValues(alpha: .76), const Color(0xFF09090B), Colors.black], stops: const [0, .52, 1])), child: SafeArea(child: Transform.scale(scale: 1 - (_drag / 1000), child: Padding(padding: const EdgeInsets.fromLTRB(22, 6, 22, 8), child: Column(children: [
-      Row(children: [IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.keyboard_arrow_down_rounded)), Expanded(child: Column(children: [const Text('Now Playing', style: TextStyle(fontSize: 11, color: _muted)), const SizedBox(height: 3), Text(track.folder, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, fontStyle: FontStyle.italic))])), IconButton(onPressed: widget.onQueue, icon: const Icon(Icons.queue_music_rounded))]),
-      Expanded(flex: 5, child: Center(child: GestureDetector(onTap: () => setState(() => _lyrics = !_lyrics), child: AnimatedSwitcher(duration: const Duration(milliseconds: 450), child: _lyrics ? _lyricsView(track, active) : _cover(track))))),
-      _glassPill(), const SizedBox(height: 17),
-      Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)), const SizedBox(height: 4), Text(track.artist, style: const TextStyle(color: _muted, fontSize: 13))])), _circle(Icons.favorite_border_rounded, () {}), const SizedBox(width: 8), _circle(Icons.more_horiz_rounded, () {})]),
-      if (!_lyrics && active >= 0) Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(top: 12), child: Text(track.lyrics[active].text, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 12)))),
-      SliderTheme(data: SliderTheme.of(context).copyWith(trackHeight: 2, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0), overlayShape: SliderComponentShape.noOverlay, activeTrackColor: _white, inactiveTrackColor: Colors.white24), child: Slider(value: audio.position.inMilliseconds.clamp(0, maxMs).toDouble(), max: maxMs.toDouble(), onChanged: (value) => audio.seek(Duration(milliseconds: value.round())))),
-      Row(children: [Text(_time(audio.position), style: const TextStyle(color: _muted, fontSize: 10)), const Spacer(), Text('-${_time(remaining.isNegative ? Duration.zero : remaining)}', style: const TextStyle(color: _muted, fontSize: 10))]),
-      const SizedBox(height: 9), Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [_control(Icons.shuffle_rounded, () => audio.toggleShuffle(), selected: audio.shuffle), _control(Icons.skip_previous_rounded, audio.previous), IconButton(iconSize: 48, onPressed: audio.togglePlay, icon: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: _white)), _control(Icons.skip_next_rounded, audio.next), _control(audio.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded, audio.cycleRepeat, selected: audio.repeat != LoopMode.off)]),
-      Row(children: [const Icon(Icons.volume_down_rounded, size: 18, color: _muted), Expanded(child: Slider(value: audio.volume, onChanged: audio.setVolume)), const Icon(Icons.volume_up_rounded, size: 18, color: _muted), IconButton(onPressed: () {}, icon: const Icon(Icons.bluetooth_rounded, size: 18, color: _muted))]),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [_utility(Icons.lyrics_rounded, 'Lyrics', () => setState(() => _lyrics = !_lyrics)), _utility(Icons.queue_music_rounded, 'Queue', widget.onQueue), _utility(Icons.share_rounded, 'Share', () => showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF17171A), builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.all(24), child: Text('${track.title}\n${track.artist}', style: const TextStyle(fontSize: 18))))), _utility(Icons.bedtime_rounded, 'Sleep timer', _sleepOptions)]),
-    ]))))));
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: GestureDetector(
+        onVerticalDragUpdate: (details) => setState(() {
+          _drag = (_drag + details.delta.dy).clamp(0, 250).toDouble();
+        }),
+        onVerticalDragEnd: (details) {
+          if (_drag > 75 || (details.primaryVelocity ?? 0) > 500) {
+            Navigator.pop(context);
+          } else {
+            setState(() => _drag = 0);
+          }
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                track.accent.withValues(alpha: .76),
+                const Color(0xFF09090B),
+                Colors.black,
+              ],
+              stops: const [0, .52, 1],
+            ),
+          ),
+          child: SafeArea(
+            child: Transform.scale(
+              scale: 1 - (_drag / 1000),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 6, 22, 8),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                        ),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              const Text('Now Playing', style: TextStyle(fontSize: 11, color: _muted)),
+                              const SizedBox(height: 3),
+                              Text(
+                                track.folder,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: widget.onQueue,
+                          icon: const Icon(Icons.queue_music_rounded),
+                        ),
+                      ],
+                    ),
+                    Expanded(
+                      flex: 5,
+                      child: Center(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _lyrics = !_lyrics),
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 450),
+                            child: _lyrics ? _lyricsView(track, active) : _cover(track),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _glassPill(),
+                    const SizedBox(height: 17),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(track.artist, style: const TextStyle(color: _muted, fontSize: 13)),
+                            ],
+                          ),
+                        ),
+                        _circle(Icons.favorite_border_rounded, () {}),
+                        const SizedBox(width: 8),
+                        _circle(Icons.more_horiz_rounded, () {}),
+                      ],
+                    ),
+                    if (!_lyrics && active >= 0)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            track.lyrics[active].text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: _muted, fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 2,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
+                        overlayShape: SliderComponentShape.noOverlay,
+                        activeTrackColor: _white,
+                        inactiveTrackColor: Colors.white24,
+                      ),
+                      child: Slider(
+                        value: audio.position.inMilliseconds.clamp(0, maxMs).toDouble(),
+                        max: maxMs.toDouble(),
+                        onChanged: (value) => audio.seek(Duration(milliseconds: value.round())),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Text(_time(audio.position), style: const TextStyle(color: _muted, fontSize: 10)),
+                        const Spacer(),
+                        Text(
+                          '-${_time(remaining.isNegative ? Duration.zero : remaining)}',
+                          style: const TextStyle(color: _muted, fontSize: 10),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 9),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _control(Icons.shuffle_rounded, () => audio.toggleShuffle(), selected: audio.shuffle),
+                        _control(Icons.skip_previous_rounded, audio.previous),
+                        IconButton(
+                          iconSize: 48,
+                          onPressed: audio.togglePlay,
+                          icon: Icon(audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: _white),
+                        ),
+                        _control(Icons.skip_next_rounded, audio.next),
+                        _control(
+                          audio.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                          audio.cycleRepeat,
+                          selected: audio.repeat != LoopMode.off,
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        const Icon(Icons.volume_down_rounded, size: 18, color: _muted),
+                        Expanded(child: Slider(value: audio.volume, onChanged: audio.setVolume)),
+                        const Icon(Icons.volume_up_rounded, size: 18, color: _muted),
+                        IconButton(
+                          onPressed: () {},
+                          icon: const Icon(Icons.bluetooth_rounded, size: 18, color: _muted),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _utility(Icons.lyrics_rounded, 'Lyrics', () => setState(() => _lyrics = !_lyrics)),
+                        _utility(Icons.queue_music_rounded, 'Queue', widget.onQueue),
+                        _utility(
+                          Icons.share_rounded,
+                          'Share',
+                          () => showModalBottomSheet<void>(
+                            context: context,
+                            backgroundColor: const Color(0xFF17171A),
+                            builder: (_) => SafeArea(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  '${track.title}\n${track.artist}',
+                                  style: const TextStyle(fontSize: 18),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        _utility(Icons.bedtime_rounded, 'Sleep timer', _sleepOptions),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   });
 
   Widget _cover(LocalTrack track) => Container(key: ValueKey('cover-${track.uid}'), width: MediaQuery.sizeOf(context).width - 56, height: MediaQuery.sizeOf(context).width - 56, decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [track.accent, const Color(0xFF111114)])), child: Icon(Icons.graphic_eq_rounded, color: Colors.white.withValues(alpha: .72), size: 90));
   Widget _lyricsView(LocalTrack track, int active) => ShaderMask(key: ValueKey('lyrics-${track.uid}'), shaderCallback: (rect) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.white, Colors.white, Colors.transparent], stops: [0, .13, .86, 1]).createShader(rect), blendMode: BlendMode.dstIn, child: track.lyrics.isEmpty ? const Center(child: Text('No synced lyrics found', style: TextStyle(color: _muted))) : ListView.builder(controller: _lyricsScroll, padding: const EdgeInsets.symmetric(vertical: 40), itemCount: track.lyrics.length, itemBuilder: (_, i) => Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(track.lyrics[i].text, textAlign: TextAlign.center, softWrap: true, style: TextStyle(color: i == active ? Colors.white : Colors.white38, fontSize: i == active ? 23 : 18, height: 1.3, fontWeight: i == active ? FontWeight.w700 : FontWeight.w500)))));
-  Widget _glassPill() => ClipRRect(borderRadius: BorderRadius.circular(24), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16), child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), border: Border.all(color: Colors.white.withValues(alpha: .12)), borderRadius: BorderRadius.circular(24)), child: Row(mainAxisSize: MainAxisSize.min, children: [_pillLabel('Cover', !_lyrics, () => setState(() => _lyrics = false)), Container(width: 1, height: 15, color: Colors.white24), _pillLabel('Lyrics', _lyrics, () => setState(() => _lyrics = true))])));
+  Widget _glassPill() => ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .08),
+              border: Border.all(color: Colors.white.withValues(alpha: .12)),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _pillLabel('Cover', !_lyrics, () => setState(() => _lyrics = false)),
+                Container(width: 1, height: 15, color: Colors.white24),
+                _pillLabel('Lyrics', _lyrics, () => setState(() => _lyrics = true)),
+              ],
+            ),
+          ),
+        ),
+      );
   Widget _pillLabel(String text, bool active, VoidCallback action) => GestureDetector(onTap: action, child: Padding(padding: const EdgeInsets.all(8), child: Text(text, style: TextStyle(fontSize: 12, color: active ? _white : _muted))));
   Widget _circle(IconData icon, VoidCallback action) => GestureDetector(onTap: action, child: ClipRRect(borderRadius: BorderRadius.circular(25), child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12), child: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .08), shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: .12))), child: Icon(icon, size: 18)))));
-  Widget _control(IconData icon, Future<void> Function() action, {bool selected = false}) => IconButton(onPressed: action, icon: Icon(icon, color: selected ? _white : Colors.white70, size: 25));
+  Widget _control(IconData icon, VoidCallback action, {bool selected = false}) => IconButton(onPressed: action, icon: Icon(icon, color: selected ? _white : Colors.white70, size: 25));
   Widget _utility(IconData icon, String label, VoidCallback action) => GestureDetector(onTap: action, child: Column(children: [Icon(icon, size: 19, color: _muted), const SizedBox(height: 4), Text(label, style: const TextStyle(fontSize: 9, color: _muted))]));
   String _time(Duration value) { final h = value.inHours; final m = value.inMinutes.remainder(60).toString().padLeft(2, '0'); final s = value.inSeconds.remainder(60).toString().padLeft(2, '0'); return h > 0 ? '$h:$m:$s' : '${value.inMinutes}:$s'; }
   void _sleepOptions() => showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF17171A), builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [const Padding(padding: EdgeInsets.all(18), child: Text('Sleep timer', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))), for (final minutes in [15, 30, 60]) ListTile(title: Text('$minutes minutes'), onTap: () { _sleepTimer?.cancel(); _sleepTimer = Timer(Duration(minutes: minutes), audio.pause); Navigator.pop(ctx); }), const SizedBox(height: 12)]));

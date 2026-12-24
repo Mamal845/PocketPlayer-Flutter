@@ -77,9 +77,142 @@ class _PlayerShellState extends State<PlayerShell> {
   Widget _you() => ListView(controller: _scroll, padding: const EdgeInsets.fromLTRB(20, 24, 20, 180), children: [const Text('You', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700)), const SizedBox(height: 24), _streak(), const SizedBox(height: 20), _section('Recently played'), ...List.generate(_audio.queue.length, _trackRow)]);
 
   Widget _dock() => AnimatedSize(duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic, child: _collapsed ? Row(children: [_compactNav(), const SizedBox(width: 9), Expanded(child: _miniPlayer())]) : Column(mainAxisSize: MainAxisSize.min, children: [_miniPlayer(), const SizedBox(height: 9), _nav()]));
-  Widget _nav() => SizedBox(height: 58, child: LiquidGlassSurface(radius: 30, padding: const EdgeInsets.all(5), child: LayoutBuilder(builder: (context, constraints) { final width = constraints.maxWidth / 4; return Stack(children: [AnimatedPositioned(duration: const Duration(milliseconds: 420), curve: Curves.easeOutBack, left: _tab * width, top: 0, bottom: 0, width: width, child: Padding(padding: const EdgeInsets.all(2), child: Container(decoration: BoxDecoration(color: Colors.white.withValues(alpha: .11), borderRadius: BorderRadius.circular(24), border: Border.all(color: Colors.white.withValues(alpha: .1), width: .6))))), Row(children: List.generate(4, (i) => Expanded(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() { _tab = i; _collapsed = false; _lastOffset = 0; if (_scroll.hasClients) _scroll.jumpTo(0); }), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon([Icons.home_rounded, Icons.search_rounded, Icons.library_music_rounded, Icons.person_rounded][i], size: 18, color: _tab == i ? _white : _muted), const SizedBox(height: 2), Text(_tabs[i], style: TextStyle(fontSize: 9, color: _tab == i ? _white : _muted))]))))]); })));
+  Widget _nav() => SizedBox(
+        height: 58,
+        child: LiquidGlassSurface(
+          radius: 30,
+          padding: const EdgeInsets.all(5),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth / 4;
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 420),
+                    curve: Curves.easeOutBack,
+                    left: _tab * width,
+                    top: 0,
+                    bottom: 0,
+                    width: width,
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .11),
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: .1),
+                            width: .6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: List.generate(
+                      4,
+                      (i) => Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => setState(() {
+                            _tab = i;
+                            _collapsed = false;
+                            _lastOffset = 0;
+                            if (_scroll.hasClients) _scroll.jumpTo(0);
+                          }),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                [
+                                  Icons.home_rounded,
+                                  Icons.search_rounded,
+                                  Icons.library_music_rounded,
+                                  Icons.person_rounded,
+                                ][i],
+                                size: 18,
+                                color: _tab == i ? _white : _muted,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _tabs[i],
+                                style: TextStyle(
+                                  fontSize: 9,
+                                  color: _tab == i ? _white : _muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      );
   Widget _compactNav() => GestureDetector(onTap: () => setState(() => _collapsed = false), child: LiquidGlassSurface(radius: 30, padding: const EdgeInsets.all(16), child: Icon([Icons.home_rounded, Icons.search_rounded, Icons.library_music_rounded, Icons.person_rounded][_tab], size: 21)));
-  Widget _miniPlayer() => LiquidGlassSurface(radius: 30, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), child: Row(children: [_art(_audio.index, 39, radius: 22), const SizedBox(width: 10), Expanded(child: GestureDetector(onTap: _showNowPlaying, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [Text(_audio.current.title, maxLines: 1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)), const SizedBox(height: 2), Text(_audio.current.artist, maxLines: 1, style: const TextStyle(fontSize: 10, color: _muted))])), IconButton(onPressed: () {}, icon: const Icon(Icons.favorite_border_rounded, size: 19)), GestureDetector(onTap: _audio.togglePlay, child: Container(width: 38, height: 38, decoration: const BoxDecoration(color: _white, shape: BoxShape.circle), child: Icon(_audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: _black, size: 23))), IconButton(onPressed: _audio.next, icon: const Icon(Icons.skip_next_rounded, size: 20))]));
+  Widget _miniPlayer() => LiquidGlassSurface(
+        radius: 30,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        child: Row(
+          children: [
+            _art(_audio.index, 39, radius: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: GestureDetector(
+                onTap: _showNowPlaying,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      _audio.current.title,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _audio.current.artist,
+                      maxLines: 1,
+                      style: const TextStyle(fontSize: 10, color: _muted),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: () {},
+              icon: const Icon(Icons.favorite_border_rounded, size: 19),
+            ),
+            GestureDetector(
+              onTap: _audio.togglePlay,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: _white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _audio.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  color: _black,
+                  size: 23,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: _audio.next,
+              icon: const Icon(Icons.skip_next_rounded, size: 20),
+            ),
+          ],
+        ),
+      );
   void _showNowPlaying() => Navigator.of(context).push(PageRouteBuilder<void>(opaque: false, barrierColor: Colors.transparent, transitionDuration: const Duration(milliseconds: 420), pageBuilder: (_, __, ___) => NowPlayingScreen(audio: _audio, onQueue: _openQueue), transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: ScaleTransition(scale: Tween<double>(begin: .94, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)), child: child))));
   void _openQueue() => showModalBottomSheet<void>(context: context, backgroundColor: Colors.transparent, isScrollControlled: true, builder: (_) => QueueSheet(audio: _audio));
   Widget _art(int i, double size, {double radius = 14}) => Container(width: size, height: size, decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_audio.queue.isEmpty ? _audio.current.accent : _audio.queue[i % _audio.queue.length].accent, const Color(0xFF111114)])), child: Center(child: Icon([Icons.graphic_eq_rounded, Icons.nights_stay_rounded, Icons.waves_rounded, Icons.blur_on_rounded, Icons.wb_twilight_rounded, Icons.music_note_rounded][i % 6], color: Colors.white.withValues(alpha: .65), size: size * .42)));
